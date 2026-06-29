@@ -1,239 +1,157 @@
-<h1>ECG Signal Classification using the MIT BIH Datasets</h1>
+# ECG Signal Processing for Arrhythmia Detection
 
-<h2>Results and Performance Analysis</h2>
+> **Research status:** This repository contains archived exploratory experiments. The stored metrics have not yet been validated under a patient-wise evaluation protocol and must not be interpreted as clinical performance or publication-ready evidence. This documentation audit did **not** download data, rerun notebooks, fit models, or generate new predictions.
 
-<p>
-This section summarizes the classification performance of different machine learning
-models evaluated on the MIT-BIH Arrhythmia dataset. All experiments were conducted
-using a beat-based ECG segmentation approach and a 70:30 train–test split unless
-otherwise specified.
-</p>
+## Abstract
 
-<h3>Experiment 1: Baseline Model Comparison</h3>
+This project explores beat-level arrhythmia classification using data derived from the [MIT-BIH Arrhythmia Database](https://physionet.org/content/mitdb/1.0.0/). It compares Logistic Regression, Random Forest, and a one-dimensional convolutional neural network across two data paths:
 
-<p>
-In the first set of experiments, multiple machine learning models were evaluated
-using the complete feature set. The objective was to compare classical classifiers
-and assess the effectiveness of ensemble learning.
-</p>
+1. pre-segmented, normalized heartbeat samples; and
+2. beat windows extracted from the MLII lead around annotated R-peaks.
 
-<table border="1" cellpadding="8" cellspacing="0">
-  <thead>
-    <tr>
-      <th>Model</th>
-      <th>Evaluation Method</th>
-      <th>Accuracy (%)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Logistic Regression</td>
-      <td>Train–Test Split</td>
-      <td>91.3393</td>
-    </tr>
-    <tr>
-      <td>Logistic Regression</td>
-      <td>10-Fold Cross Validation</td>
-      <td>91.3744</td>
-    </tr>
-    <tr>
-      <td>Random Forest Classifier</td>
-      <td>Train–Test Split</td>
-      <td>97.4785</td>
-    </tr>
-    <tr>
-      <td>CNN</td>
-      <td>80:20 Split</td>
-      <td>82.7608</td>
-    </tr>
-  </tbody>
-</table>
+The repository is being prepared for more rigorous research use. Current outputs are preserved as historical evidence, while known threats to validity are tracked as GitHub issues.
 
-<h3>Experiment 2: MLII Lead with Fixed Beat Window</h3>
+## Research objective
 
-<p>
-In the second set of experiments, only the MLII ECG lead was used. Beat-level features
-were extracted using fixed-length windows centered around the R-peak. The impact of
-window size on classification performance was analyzed.
-</p>
+The long-term question is whether ECG beat morphology can support reliable multiclass arrhythmia classification under a reproducible, patient-independent evaluation protocol. The current notebooks are exploratory and do not yet answer that question conclusively.
 
-<table border="1" cellpadding="8" cellspacing="0">
-  <thead>
-    <tr>
-      <th>Model</th>
-      <th>Lead Used</th>
-      <th>Window Size</th>
-      <th>Accuracy (%)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Random Forest Classifier</td>
-      <td>MLII</td>
-      <td>360 (180 + 180)</td>
-      <td>99.2736</td>
-    </tr>
-    <tr>
-      <td>Random Forest Classifier</td>
-      <td>MLII</td>
-      <td>400 (200 + 200)</td>
-      <td>99.6368</td>
-    </tr>
-  </tbody>
-</table>
+## Repository map
 
-<h3>Performance Discussion</h3>
+| File | Purpose | Current status |
+|---|---|---|
+| [`main.ipynb`](main.ipynb) | Logistic Regression and Random Forest baselines on pre-segmented beats | Archived exploratory outputs |
+| [`CNN.ipynb`](CNN.ipynb) | 1D CNN on the same pre-segmented dataset | Archived; validation anomaly |
+| [`WINDOW180.ipynb`](WINDOW180.ipynb) | MLII extraction with 180 samples on each side of the R-peak | Archived; final-record-only defect |
+| [`WINDOW200.ipynb`](WINDOW200.ipynb) | MLII extraction with 200 samples on each side of the R-peak | Archived; final-record-only defect |
+| [`results.ipynb`](results.ipynb) | Consolidated evidence, limitations, and future protocol | Curated research record |
+| [`rfcv_Accuracy.npy`](rfcv_Accuracy.npy) | Ten stored Random Forest cross-validation scores | Provenance requires verification |
 
-<p>
-The baseline comparison demonstrated that ensemble-based methods significantly
-outperformed linear classifiers. While Logistic Regression achieved an accuracy of
-approximately 91%, the Random Forest classifier improved performance to over 97%,
-highlighting its ability to capture complex nonlinear patterns in ECG signals.
-</p>
+## Data sources and observed environment
 
-<p>
-Using only the MLII lead with beat-level segmentation resulted in a substantial
-performance improvement. Increasing the beat window size from 180 to 200 samples
-on either side of the R-peak further enhanced accuracy, suggesting that additional
-morphological information contributes positively to arrhythmia discrimination.
-</p>
+### Pre-segmented heartbeat data
 
-<h1> Methodology </h1>
+- Kaggle identifier used by the executable notebooks: [`shayanfazeli/heartbeat`](https://www.kaggle.com/datasets/shayanfazeli/heartbeat)
+- Stored KaggleHub output: version `1`
+- Training data: `87,554` beats
+- Test data: `21,892` beats
+- Representation: `187` signal features plus one class label
+- Classes encoded in the dataset: `0` through `4`
 
-<h2>1. Dataset Description</h2>
-<p>
-The MIT-BIH Arrhythmia Database is a widely used benchmark dataset for evaluating
-ECG-based arrhythmia classification algorithms. Each record contains continuous ECG
-signals sampled at 360 Hz along with annotation files that specify the occurrence and
-type of each heartbeat. In this project, only the MLII lead is used for analysis, as it
-provides clear QRS complexes and is commonly adopted in clinical studies.
-</p>
+The notebooks use the dataset's existing train and test CSV files. They do not construct a new 70:30 split for these experiments, and patient identifiers are not available in the loaded tables.
 
-<p>
-Link to Datasets 
-<ul>
-<li> 1. For main python file : https://www.kaggle.com/datasets/shayanfazeli/heartbeat</li>
-<li> 1. For MLII Lead only (Window based Feature Extraction) : https://www.kaggle.com/datasets/taejoongyoon/mitbit-arrhythmia-database/data </li>
+### Raw MLII window data
 
-</ul>
-</p> 
+- Kaggle identifier used by the executable window notebooks: [`mondejar/mitbih-database`](https://www.kaggle.com/datasets/mondejar/mitbih-database)
+- Stored KaggleHub output: version `2`
+- Signal lead: MLII
+- Intended source: multiple MIT-BIH records and annotation files
+- Configured label mapping: five numeric groups
 
-<h2>2. Data Organization</h2>
-<p>
-Each ECG record is stored as a CSV file with the following columns:
-</p>
-<ul>
-  <li><strong>Sample #</strong> – Index of the ECG sample</li>
-  <li><strong>MLII</strong> – ECG signal from the MLII lead</li>
-  <li><strong>V1</strong> – ECG signal from the V1 lead</li>
-</ul>
+The earlier results narrative linked a different Kaggle mirror. The executable notebooks' persisted output identifies `mondejar/mitbih-database`; dataset provenance remains an open reproducibility task ([#6](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/6)).
 
-<p>
-Corresponding annotation files contain beat-level information including:
-</p>
-<ul>
-  <li>Time of beat occurrence</li>
-  <li>Sample number of the R-peak</li>
-  <li>Beat type symbol (e.g., N, V, A, F, Q)</li>
-</ul>
+## Methods represented in the archive
 
-<h2>3. Signal Selection</h2>
-<p>
-Only the MLII lead was selected for further processing due to its effectiveness in
-capturing heartbeat morphology and its widespread use in arrhythmia detection
-literature.
-</p>
+### Logistic Regression baseline
 
-<h2>4. Beat Segmentation (Feature Extraction)</h2>
-<p>
-Arrhythmia classification is treated as a beat-level problem rather than a
-sample-level problem. Using the R-peak locations provided in the annotation files,
-individual heartbeats were segmented from the continuous ECG signal.
-</p>
+- Model: `LogisticRegression(max_iter=2000)`
+- Evaluation: predefined Kaggle test set
+- Additional evaluation: stratified 5-fold and 10-fold cross-validation on the training table
 
-<p>
-For each R-peak:
-</p>
-<ul>
-  <li>200 samples before the R-peak were extracted</li>
-  <li>200 samples after the R-peak were extracted</li>
-  <li>Each heartbeat was represented by a fixed-length vector of 400 samples</li>
-</ul>
+### Random Forest baseline
 
-<p>
-These segmented beats capture the morphological characteristics of individual
-heartbeats and serve as the feature vectors for classification.
-</p>
+- Model: `RandomForestClassifier(n_estimators=200, max_depth=None, random_state=42, n_jobs=-1)`
+- Evaluation: predefined Kaggle test set
+- A separate `.npy` artifact stores ten cross-validation scores, but the generating notebook code is commented out and its exact provenance has not been independently verified.
 
-<h2>5. Beat Labeling</h2>
-<p>
-Each extracted heartbeat was assigned a class label based on the beat type symbol
-from the annotation file. Original MIT-BIH symbols were mapped into five
-AAMI-standard heartbeat classes:
-</p>
+### CNN experiment
 
-<ul>
-  <li><strong>Class 0</strong> – Normal beats (N, L, R, e, j)</li>
-  <li><strong>Class 1</strong> – Supraventricular ectopic beats (A, a, J, S)</li>
-  <li><strong>Class 2</strong> – Ventricular ectopic beats (V, E)</li>
-  <li><strong>Class 3</strong> – Fusion beats (F)</li>
-  <li><strong>Class 4</strong> – Unknown or paced beats (Q)</li>
-</ul>
+- Architecture: Conv1D layers with 32, 64, and 128 filters; dense layer with 128 units; dropout `0.5`; five-class softmax output
+- Optimizer: Adam
+- Loss: categorical cross-entropy
+- Stored run: 30 epochs, batch size 64, `validation_split=0.2`
+- Evaluation: predefined Kaggle test set
 
-<h2>6. Dataset Construction</h2>
-<p>
-Heartbeat segments extracted from all patient records were combined into a single
-dataset. Each row in the dataset represents one heartbeat with 400 features, and
-each corresponding label indicates the heartbeat class.
-</p>
+### MLII window experiments
 
-<h2>7. Train–Test Split</h2>
-<p>
-The complete dataset was divided into training and testing sets using a 70:30 split.
-</p>
+The intended process loads raw records, reads annotation R-peaks, extracts a centered beat window, maps annotation symbols, performs a stratified 70:30 beat-level split, and trains a 200-tree Random Forest.
 
-<h2>8. Classification Model</h2>
-<p>
-A Random Forest Classifier was used for arrhythmia classification. Random Forest is
-an ensemble learning technique that constructs multiple decision trees and outputs
-the most frequent class prediction. It is robust to noise, handles high-dimensional
-data effectively, and reduces overfitting.
-</p>
+However, beat extraction is in a separate cell after the record-loading loop. Consequently, only the final loaded record contributes beats to the stored results. This is tracked in [#1](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/1).
 
-<p>
-Class weighting was applied to mitigate the effects of class imbalance present in
-the dataset.
-</p>
+## Archived results
 
-<h2>9. Model Training</h2>
-<p>
-The Random Forest model was trained using the extracted heartbeat segments from
-the training dataset. Each beat was treated as an independent sample, allowing the
-classifier to learn the relationship between ECG morphology and heartbeat class.
-</p>
+These values are transcribed from persisted notebook outputs or the committed `.npy` artifact. They were not recomputed during this documentation audit.
 
+| Experiment | Evaluation evidence | Persisted result | Research status |
+|---|---|---:|---|
+| Logistic Regression | Predefined test table | **91.3393%** accuracy | Archived exploratory result |
+| Logistic Regression | Stratified 5-fold CV on training table | **91.3722%** mean accuracy | Archived exploratory result |
+| Logistic Regression | Stratified 10-fold CV on training table | **91.3745%** mean accuracy | Archived exploratory result |
+| Random Forest | Predefined test table | **97.4785%** accuracy | Archived exploratory result |
+| Random Forest | Ten values in `rfcv_Accuracy.npy` | **97.5843%** mean; **97.3501–98.0011%** range | Artifact provenance unverified |
+| CNN | Predefined test table | **82.7608%** accuracy | Archived; validation behavior is anomalous |
+| Random Forest, 180 samples per side | Stratified beat-level 70:30 split | **99.2736%** accuracy | Final-record-only; not paper-valid |
+| Random Forest, 200 samples per side | Stratified beat-level 70:30 split | **99.6368%** accuracy | Final-record-only; not paper-valid |
 
-<h2>Conclusion</h2>
+### Window-output evidence
 
-<p>
-This project presents an effective approach for automated arrhythmia classification
-using the MIT-BIH Arrhythmia Database. A beat-based segmentation strategy was employed
-to extract fixed-length ECG segments centered on R-peaks, ensuring meaningful feature
-representation of individual heartbeats.
-</p>
+The persisted window notebooks report:
 
-<p>
-Among the evaluated models, the Random Forest classifier consistently achieved the
-highest performance. The best accuracy of <strong>99.6368%</strong> was obtained using
-only the MLII lead with a window size of 200 samples on either side of the R-peak. This
-demonstrates that high classification accuracy can be achieved using a single ECG
-lead when appropriate feature extraction and ensemble learning techniques are applied.
-</p>
+| Window | Feature matrix | Observed class counts |
+|---|---:|---:|
+| 180 samples per side | `(2752, 360)` | `2699 / 50 / 3` for classes `0 / 1 / 2` |
+| 200 samples per side | `(2752, 400)` | `2699 / 50 / 3` for classes `0 / 1 / 2` |
 
-<p>
-The results indicate that beat window size plays a critical role in capturing ECG
-morphology, and that Random Forest classifiers are well-suited for arrhythmia
-detection tasks. Future work may explore deep learning models, feature optimization,
-and real-time implementation for clinical decision support systems.
-</p>
+Although five groups are configured in the mapping, only three classes appear in these stored datasets. The 99% results therefore do not support an all-record, five-class conclusion.
 
+### CNN-output evidence
+
+The stored CNN run reports test accuracy of 82.7608%, but its training history reaches approximately 100% training accuracy while validation accuracy remains around 13.87% with very high validation loss. Because Keras selects the validation tail before training-time shuffling when `validation_split` is used, class ordering may have produced a non-representative validation subset. This must be resolved before interpreting the CNN result ([#5](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/5)).
+
+## Known limitations
+
+1. **Final-record-only extraction:** the raw-window outputs do not include all records ([#1](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/1)).
+2. **Patient leakage risk:** beat-level random splitting can place beats from one record in both train and test partitions ([#2](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/2)).
+3. **Unverified class mapping:** configured groups and observed classes differ; paced and unknown symbols require an audit ([#3](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/3)).
+4. **Metric-reporting defect:** `main.ipynb` calls `classification_report(y_pred, y_test)`, reversing the usual true/predicted argument order ([#4](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/4)).
+5. **CNN validation anomaly:** the persisted training and validation behavior is inconsistent with a trustworthy validation design ([#5](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/5)).
+6. **Incomplete provenance:** package versions, input integrity, hardware, and artifact lineage are not fully captured ([#6](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/6)).
+7. **Accuracy-dominant reporting:** class imbalance requires per-class and macro-level metrics before research conclusions can be made.
+
+The README previously stated that class weighting was applied. The archived Random Forest constructors do not set `class_weight`, so that claim has been removed.
+
+## Reproducibility policy
+
+No dataset is committed to this repository. A future reproducible run should record:
+
+- source dataset identifier, version, license, and integrity check;
+- repository commit and immutable experiment configuration;
+- Python, library, hardware, and operating-system versions;
+- random seeds and patient-wise partition membership;
+- included and excluded records and beats;
+- predictions, per-class metrics, confusion matrices, and uncertainty estimates.
+
+Environment and provenance work is tracked in [#6](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/6). Non-training pipeline tests are tracked in [#7](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/7).
+
+## Research roadmap
+
+The backlog follows a Kanban workflow: **Backlog → Ready → In Progress → Review → Done**, with a work-in-progress limit of two issues.
+
+| Priority | Work |
+|---|---|
+| P0 | Correct multi-record extraction, patient-wise splitting, and class mapping ([#1](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/1), [#2](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/2), [#3](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/3)) |
+| P1 | Correct evaluation, CNN validation, provenance, and non-training tests ([#4](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/4), [#5](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/5), [#6](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/6), [#7](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/7)) |
+| P2 | Extract reusable modules and approve a paper-grade protocol before rerunning ([#8](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/8), [#9](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/9)) |
+
+Any publication-quality rerun is deliberately deferred until the P0 issues and experimental protocol are reviewed.
+
+## Research and clinical use
+
+This repository is for research and education. It is not a medical device, has not been clinically validated, and must not be used to diagnose, monitor, or treat patients.
+
+## Citation
+
+The repository does not yet have a DOI or formal software citation. Until a reviewed release is archived, cite the repository URL and the exact Git commit used. A paper-grade protocol and reporting package are tracked in [#9](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/9).
+
+## License
+
+Released under the [MIT License](LICENSE). Dataset licenses and terms remain those of their respective providers.
