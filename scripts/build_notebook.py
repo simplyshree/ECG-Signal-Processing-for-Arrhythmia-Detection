@@ -117,6 +117,7 @@ from ecg_research import (
     CLASS_ORDER,
     MITDB_DS1,
     MITDB_DS2,
+    MITDB_VALIDATION_RECORDS,
     BeatDataset,
     ExperimentConfig,
     align_probabilities,
@@ -208,7 +209,13 @@ print("Excluded:", mitdb.metadata.attrs.get("excluded_counts", {}))
 test_mask = mitdb.metadata["record_id"].isin(test_records).to_numpy()
 development = mitdb.subset(np.flatnonzero(development_mask))
 test = mitdb.subset(np.flatnonzero(test_mask))
-train, validation = grouped_train_validation_split(development, config.validation_fraction, SEED)
+if FAST_MODE:
+    train, validation = grouped_train_validation_split(development, config.validation_fraction, SEED)
+else:
+    validation_records = list(MITDB_VALIDATION_RECORDS)
+    validation_mask = development.metadata["record_id"].isin(validation_records).to_numpy()
+    validation = development.subset(np.flatnonzero(validation_mask))
+    train = development.subset(np.flatnonzero(~validation_mask))
 assert_disjoint_groups(train.groups, validation.groups, test.groups)
 
 partition_rows = []
@@ -224,6 +231,14 @@ for partition_name, partition in [("train", train), ("validation", validation), 
 partition_audit = pd.DataFrame(partition_rows)
 display(partition_audit)
 partition_audit.to_csv(ARTIFACT_DIR / "partition_audit.csv", index=False)
+save_json(
+    {
+        "train": sorted(train.metadata["record_id"].unique().tolist()),
+        "validation": sorted(validation.metadata["record_id"].unique().tolist()),
+        "test": sorted(test.metadata["record_id"].unique().tolist()),
+    },
+    ARTIFACT_DIR / "partition_records.json",
+)
 """,
         "split",
     ),
@@ -265,6 +280,12 @@ for name, estimator in estimators.items():
     )
     test_probabilities = predict_calibrated(model, temperature, test.X, CLASS_ORDER)
     metrics, predictions = evaluate_probabilities(test.y, test_probabilities, CLASS_ORDER, threshold)
+    raw_test_probabilities = align_probabilities(model.predict_proba(test.X), model.classes_, CLASS_ORDER)
+    raw_metrics, _ = evaluate_probabilities(test.y, raw_test_probabilities, CLASS_ORDER)
+    metrics["uncalibrated_ece"] = raw_metrics["ece"]
+    metrics["uncalibrated_brier_score"] = raw_metrics["brier_score"]
+    metrics["uncalibrated_negative_log_likelihood"] = raw_metrics["negative_log_likelihood"]
+    metrics["temperature_at_upper_bound"] = bool(temperature.temperature >= 9.99)
     predictions.insert(0, "patient_id", test.groups)
     predictions.insert(0, "record_id", test.metadata["record_id"].to_numpy())
     metrics["temperature"] = temperature.temperature
@@ -274,7 +295,7 @@ for name, estimator in estimators.items():
     predictions.to_csv(ARTIFACT_DIR / f"{name}_mitdb_predictions.csv", index=False)
     validation_curve.to_csv(ARTIFACT_DIR / f"{name}_validation_risk_coverage.csv", index=False)
 
-summary_columns = ["accuracy", "balanced_accuracy", "macro_f1", "weighted_f1", "ece", "brier_score", "coverage", "selective_accuracy", "selective_macro_f1"]
+summary_columns = ["accuracy", "balanced_accuracy", "macro_f1", "weighted_f1", "uncalibrated_ece", "ece", "uncalibrated_brier_score", "brier_score", "coverage", "selective_accuracy", "selective_macro_f1"]
 internal_summary = pd.DataFrame(internal_metrics).T[summary_columns]
 display(internal_summary)
 internal_summary.to_csv(ARTIFACT_DIR / "internal_summary.csv")
@@ -364,8 +385,16 @@ The CNN uses explicit record-disjoint validation data, class weights derived onl
     label_to_index = {label: index for index, label in enumerate(CLASS_ORDER)}
     y_train_idx = np.asarray([label_to_index[label] for label in train.y])
     y_validation_idx = np.asarray([label_to_index[label] for label in validation.y])
-    class_weights = compute_class_weight(class_weight="balanced", classes=np.arange(len(CLASS_ORDER)), y=y_train_idx)
+    raw_class_weights = compute_class_weight(class_weight="balanced", classes=np.arange(len(CLASS_ORDER)), y=y_train_idx)
+    class_weights = np.sqrt(raw_class_weights)
     class_weight_dict = {index: float(value) for index, value in enumerate(class_weights)}
+    save_json(
+        {
+            "raw_balanced_weights": {str(i): float(v) for i, v in enumerate(raw_class_weights)},
+            "applied_sqrt_weights": {str(i): float(v) for i, v in enumerate(class_weights)},
+        },
+        ARTIFACT_DIR / "cnn_class_weights.json",
+    )
 
     cnn = build_cnn(TARGET_LENGTH, len(CLASS_ORDER), SEED)
     callbacks = [
@@ -392,6 +421,12 @@ The CNN uses explicit record-disjoint validation data, class weights derived onl
     cnn_metrics, cnn_predictions = evaluate_probabilities(
         test.y, cnn_test_probabilities, CLASS_ORDER, cnn_threshold
     )
+    raw_cnn_test_probabilities = cnn.predict(test.X[..., None], verbose=0)
+    raw_cnn_metrics, _ = evaluate_probabilities(test.y, raw_cnn_test_probabilities, CLASS_ORDER)
+    cnn_metrics["uncalibrated_ece"] = raw_cnn_metrics["ece"]
+    cnn_metrics["uncalibrated_brier_score"] = raw_cnn_metrics["brier_score"]
+    cnn_metrics["uncalibrated_negative_log_likelihood"] = raw_cnn_metrics["negative_log_likelihood"]
+    cnn_metrics["temperature_at_upper_bound"] = bool(cnn_temperature.temperature >= 9.99)
     cnn_predictions.insert(0, "patient_id", test.groups)
     cnn_predictions.insert(0, "record_id", test.metadata["record_id"].to_numpy())
     cnn_metrics["temperature"] = cnn_temperature.temperature
