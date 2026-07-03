@@ -64,6 +64,10 @@ MITDB_DS2 = (
 )
 MITDB_PACED_RECORDS = ("102", "104", "107", "217")
 
+# Fixed DS1 validation records with representation from all four primary
+# classes. Record 208 remains in training because it contains most DS1 F beats.
+MITDB_VALIDATION_RECORDS = ("118", "124", "201", "205", "223")
+
 
 @dataclass(frozen=True)
 class ExperimentConfig:
