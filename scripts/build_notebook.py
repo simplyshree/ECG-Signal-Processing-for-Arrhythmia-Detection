@@ -30,7 +30,7 @@ cells = [
     markdown(
         """# Strict Inter-Patient ECG Classification with Calibrated Abstention
 
-Upload this notebook to [Google Colab](https://colab.research.google.com/) and select **Runtime â†’ Run all**. The reusable research module is embedded, so no Git clone is required.
+Upload this notebook to [Google Colab](https://colab.research.google.com/) and select **Runtime → Run all**. The reusable research module is embedded, so no Git clone is required.
 
 This notebook implements a leakage-audited research pipeline:
 
