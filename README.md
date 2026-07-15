@@ -19,6 +19,8 @@ The long-term question is whether ECG beat morphology can support reliable multi
 
 | File | Purpose | Current status |
 |---|---|---|
+| [`ecg_arrhythmia/`](ecg_arrhythmia/) | Reusable tested helpers for label mapping, window extraction, patient-wise splits, metrics, validation splitting, and provenance | Implementation-ready support code |
+| [`tests/`](tests/) | Non-training tests for core research helpers | Runnable with `pytest` |
 | [`main.ipynb`](main.ipynb) | Logistic Regression and Random Forest baselines on pre-segmented beats | Archived exploratory outputs |
 | [`CNN.ipynb`](CNN.ipynb) | 1D CNN on the same pre-segmented dataset | Archived; validation anomaly |
 | [`WINDOW180.ipynb`](WINDOW180.ipynb) | MLII extraction with 180 samples on each side of the R-peak | Archived; final-record-only defect |
@@ -117,7 +119,20 @@ The stored CNN run reports test accuracy of 82.7608%, but its training history r
 6. **Incomplete provenance:** package versions, input integrity, hardware, and artifact lineage are not fully captured ([#6](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/6)).
 7. **Accuracy-dominant reporting:** class imbalance requires per-class and macro-level metrics before research conclusions can be made.
 
+The `ecg_arrhythmia` package provides tested helper functions for the corrected implementation paths. The archived notebooks remain historical evidence until they are rerun against an approved protocol.
+
 The README previously stated that class weighting was applied. The archived Random Forest constructors do not set `class_weight`, so that claim has been removed.
+
+## Running non-training tests
+
+Install development dependencies and run:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+These tests validate core helper behavior without downloading datasets, training models, or requiring notebook execution.
 
 ## Reproducibility policy
 
