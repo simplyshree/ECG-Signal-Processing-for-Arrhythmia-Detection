@@ -132,6 +132,8 @@ No dataset is committed to this repository. A future reproducible run should rec
 
 Environment and provenance work is tracked in [#6](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/6). Non-training pipeline tests are tracked in [#7](https://github.com/simplyshree/ECG-Signal-Processing-for-Arrhythmia-Detection/issues/7).
 
+The minimum standard for the next reviewed rerun is defined in [`PROTOCOL.md`](PROTOCOL.md). Use [`REPORTING_CHECKLIST.md`](REPORTING_CHECKLIST.md) before opening any PR that claims new model performance.
+
 ## Research roadmap
 
 The backlog follows a Kanban workflow: **Backlog → Ready → In Progress → Review → Done**, with a work-in-progress limit of two issues.
